@@ -2,7 +2,9 @@ use greeter::{
     GreeterResponse,
     greeter_server::{Greeter, GreeterServer},
 };
-use tonic::transport::Server;
+use tokio::sync::mpsc;
+use tokio_stream::wrappers::ReceiverStream;
+use tonic::{Request, Response, Status, transport::Server};
 
 mod greeter {
     tonic::include_proto!("greeter");
@@ -15,13 +17,36 @@ pub struct MyGreeter {}
 impl Greeter for MyGreeter {
     async fn say_name(
         &self,
-        request: tonic::Request<greeter::GreeterRequest>,
-    ) -> Result<tonic::Response<greeter::GreeterResponse>, tonic::Status> {
+        request: Request<greeter::GreeterRequest>,
+    ) -> Result<Response<greeter::GreeterResponse>, Status> {
         let message = GreeterResponse {
-            message: format!("Hello {} from the server", { request.into_inner().name }),
+            message: format!("Hello {} from the server", request.into_inner().name),
         };
 
-        Ok(tonic::Response::new(message))
+        Ok(Response::new(message))
+    }
+
+    type StreamInputStream = ReceiverStream<Result<greeter::GreeterResponse, Status>>;
+
+    async fn stream_input(
+        &self,
+        request: Request<greeter::GreeterRequest>,
+    ) -> Result<Response<Self::StreamInputStream>, Status> {
+        let (tx, rx) = mpsc::channel(4);
+
+        tokio::spawn(async move {
+            for str in request.into_inner().name.chars() {
+                println!("  => send {str}");
+
+                tx.send(Ok(GreeterResponse {
+                    message: str.to_string(),
+                }))
+                .await
+                .expect("tx should send");
+            }
+        });
+
+        Ok(Response::new(ReceiverStream::new(rx)))
     }
 }
 

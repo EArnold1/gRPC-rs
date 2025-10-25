@@ -10,13 +10,25 @@ pub async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let mut client = GreeterClient::connect(addr).await?;
 
+    {
+        let request = tonic::Request::new(GreeterRequest {
+            name: "David".to_owned(),
+        });
+
+        let response = client.say_name(request).await?.into_inner();
+
+        println!("[Response]: {}", response.message);
+    }
+
     let request = tonic::Request::new(GreeterRequest {
-        name: "David".to_owned(),
+        name: "Kano".to_owned(),
     });
 
-    let response = client.say_name(request).await?;
+    let mut response = client.stream_input(request).await?.into_inner();
 
-    println!("[Response]: {}", response.into_inner().message);
+    while let Some(res) = response.message().await? {
+        println!("[Response]: {}", res.message);
+    }
 
     Ok(())
 }

@@ -4,7 +4,7 @@ package greeter;
 
 service Greeter {
 
-    rpc sayName(GreeterRequest) returns (GreeterResponse);
+    rpc SayName(GreeterRequest) returns (GreeterResponse);
 
 }
 

@@ -31,12 +31,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let greeter_service = MyGreeter::default();
 
+    println!("[Info]: gRPC server running");
+
     Server::builder()
         .add_service(GreeterServer::new(greeter_service))
         .serve(addr)
         .await?;
-
-    println!("[Info]: gRPC server running");
 
     Ok(())
 }

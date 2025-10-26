@@ -24,7 +24,7 @@ pub async fn main() -> Result<(), Box<dyn std::error::Error>> {
         name: "Kano".to_owned(),
     });
 
-    let mut response = client.stream_input(request).await?.into_inner();
+    let mut response = client.stream_output(request).await?.into_inner();
 
     while let Some(res) = response.message().await? {
         println!("[Response]: {}", res.message);

@@ -5,7 +5,7 @@ package greeter;
 service Greeter {
     rpc SayName(GreeterRequest) returns (GreeterResponse);
 
-    rpc StreamInput(GreeterRequest) returns (stream GreeterResponse);
+    rpc StreamOutput(GreeterRequest) returns (stream GreeterResponse);
 
 }
 

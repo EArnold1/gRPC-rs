@@ -19,19 +19,25 @@ impl Greeter for MyGreeter {
         &self,
         request: Request<greeter::GreeterRequest>,
     ) -> Result<Response<greeter::GreeterResponse>, Status> {
+        let value = request.into_inner().name;
+
+        if value.is_empty() {
+            return Err(Status::invalid_argument("field name is required"));
+        }
+
         let message = GreeterResponse {
-            message: format!("Hello {} from the server", request.into_inner().name),
+            message: format!("Hello {} from the server", &value),
         };
 
         Ok(Response::new(message))
     }
 
-    type StreamInputStream = ReceiverStream<Result<greeter::GreeterResponse, Status>>;
+    type StreamOutputStream = ReceiverStream<Result<greeter::GreeterResponse, Status>>;
 
-    async fn stream_input(
+    async fn stream_output(
         &self,
         request: Request<greeter::GreeterRequest>,
-    ) -> Result<Response<Self::StreamInputStream>, Status> {
+    ) -> Result<Response<Self::StreamOutputStream>, Status> {
         let (tx, rx) = mpsc::channel(4);
 
         tokio::spawn(async move {

@@ -3,10 +3,10 @@ use greeter::{
     greeter_server::{Greeter, GreeterServer},
 };
 use tokio::sync::mpsc;
-use tokio_stream::wrappers::ReceiverStream;
-use tonic::{Request, Response, Status, transport::Server};
+use tokio_stream::{StreamExt, wrappers::ReceiverStream};
+use tonic::{Request, Response, Status, Streaming, transport::Server};
 
-mod greeter {
+pub mod greeter {
     tonic::include_proto!("greeter");
 }
 
@@ -40,12 +40,18 @@ impl Greeter for MyGreeter {
     ) -> Result<Response<Self::StreamOutputStream>, Status> {
         let (tx, rx) = mpsc::channel(4);
 
+        let name = request.into_inner().name;
+
+        if name.is_empty() {
+            return Err(Status::invalid_argument("field name is required"));
+        }
+
         tokio::spawn(async move {
-            for str in request.into_inner().name.chars() {
+            for str in name.chars() {
                 println!("  => send {str}");
 
                 tx.send(Ok(GreeterResponse {
-                    message: str.to_string(),
+                    message: str.to_string().to_uppercase(),
                 }))
                 .await
                 .expect("tx should send");
@@ -53,6 +59,23 @@ impl Greeter for MyGreeter {
         });
 
         Ok(Response::new(ReceiverStream::new(rx)))
+    }
+
+    async fn stream_input(
+        &self,
+        request: Request<Streaming<greeter::GreeterRequest>>,
+    ) -> Result<Response<greeter::GreeterResponse>, Status> {
+        let mut message = Vec::new();
+        let mut stream = request.into_inner();
+
+        while let Some(req) = stream.next().await {
+            let name = req?.name;
+            message.push(name);
+        }
+
+        Ok(Response::new(GreeterResponse {
+            message: message.join(""),
+        }))
     }
 }
 

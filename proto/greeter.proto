@@ -7,6 +7,8 @@ service Greeter {
 
     rpc StreamOutput(GreeterRequest) returns (stream GreeterResponse);
 
+    rpc StreamInput(stream GreeterRequest) returns (GreeterResponse);
+
 }
 
 message GreeterRequest {
